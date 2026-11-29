@@ -30,9 +30,9 @@ public struct PhysicsSystemSettings
     public int NumBodyMutexes { get; set; } = 0;
     public int MaxBodyPairs { get; set; } = 65536;
     public int MaxContactConstraints { get; set; } = 10240;
-    public ObjectLayerPairFilter? ObjectLayerPairFilter { get; set; }
-    public BroadPhaseLayerInterface? BroadPhaseLayerInterface { get; set; }
-    public ObjectVsBroadPhaseLayerFilter? ObjectVsBroadPhaseLayerFilter { get; set; }
+    public required ObjectLayerPairFilter ObjectLayerPairFilter { get; set; }
+    public required BroadPhaseLayerInterface BroadPhaseLayerInterface { get; set; }
+    public required ObjectVsBroadPhaseLayerFilter ObjectVsBroadPhaseLayerFilter { get; set; }
 
     public PhysicsSystemSettings()
     {
@@ -150,9 +150,9 @@ public sealed unsafe class PhysicsSystem : NativeObject
 
     protected override void DisposeManaged()
     {
-        _objectLayerPairFilter?.Dispose();
-        _broadPhaseLayerInterface?.Dispose();
-        _objectVsBroadPhaseLayerFilter?.Dispose();
+        _ = _objectLayerPairFilter?.Release();
+        _ = _broadPhaseLayerInterface?.Release();
+        _ = _objectVsBroadPhaseLayerFilter?.Release();
     }
 
     public PhysicsSettings Settings
@@ -249,9 +249,9 @@ public sealed unsafe class PhysicsSystem : NativeObject
         JPH_PhysicsSystem_OptimizeBroadPhase(GetHandleChecked());
     }
 
-    public PhysicsUpdateError Update(float deltaTime, int collisionSteps, JobSystem jobSystem)
+    public PhysicsUpdateError Update(float deltaTime, int collisionSteps, TempAllocator tempAllocator, JobSystem jobSystem)
     {
-        return JPH_PhysicsSystem_Update(GetHandleChecked(), deltaTime, collisionSteps, jobSystem.Handle);
+        return JPH_PhysicsSystem_Update(GetHandleChecked(), deltaTime, collisionSteps, tempAllocator.Handle, jobSystem.Handle);
     }
 
     public void ActivateBodiesInAABox(in BoundingBox box, ObjectLayer layer)

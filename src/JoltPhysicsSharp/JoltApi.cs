@@ -183,11 +183,15 @@ internal static unsafe partial class JoltApi
     }
 
     [LibraryImport(LibName)]
-    [return: MarshalAs(UnmanagedType.U1)]
-    public static partial bool JPH_Init();
-
+    public static partial void JPH_RegisterDefaultAllocator();
     [LibraryImport(LibName)]
-    public static partial void JPH_Shutdown();
+    public static partial void JPH_CreateFactory();
+    [LibraryImport(LibName)]
+    public static partial void JPH_DestroyFactory();
+    [LibraryImport(LibName)]
+    public static partial void JPH_RegisterTypes();
+    [LibraryImport(LibName)]
+    public static partial void JPH_UnregisterTypes();
 
     [LibraryImport(LibName)]
     public static partial void JPH_SetTraceHandler(delegate* unmanaged<byte*, void> callback);
@@ -220,6 +224,19 @@ internal static unsafe partial class JoltApi
 
     [LibraryImport(LibName)]
     public static partial nint JPH_JobSystemCallback_Create(JPH_JobSystemConfig* config);
+
+    // Temp_Allocator
+    [LibraryImport(LibName)]
+    public static partial nint JPH_TempAllocator_CreateDefault();
+    [LibraryImport(LibName)]
+    public static partial nint JPH_TempAllocatorImpl_Create(uint size);
+    [LibraryImport(LibName)]
+    public static partial nint JPH_TempAllocatorImplWithMallocFallback_Create(uint size);
+    [LibraryImport(LibName)]
+    public static partial nint JPH_TempAllocatorMalloc_Create();
+
+    [LibraryImport(LibName)]
+    public static partial void JPH_TempAllocator_Destroy(nint allocator);
 
     // JobSystem
     [LibraryImport(LibName)]
@@ -1774,7 +1791,7 @@ internal static unsafe partial class JoltApi
     public static partial void JPH_PhysicsSystem_OptimizeBroadPhase(nint handle);
 
     [LibraryImport(LibName)]
-    public static partial PhysicsUpdateError JPH_PhysicsSystem_Update(nint handle, float deltaTime, int collisionSteps, nint jobSystem);
+    public static partial PhysicsUpdateError JPH_PhysicsSystem_Update(nint handle, float deltaTime, int collisionSteps, nint tempAllocator, nint jobSystem);
 
     [LibraryImport(LibName)]
     public static partial void JPH_PhysicsSystem_SetContactListener(nint system, nint listener);
@@ -3152,13 +3169,13 @@ internal static unsafe partial class JoltApi
     public static partial uint JPH_CharacterVirtual_GetInnerBodyID(nint handle);
 
     [LibraryImport(LibName)]
-    public static partial void JPH_CharacterVirtual_Update(nint handle, float deltaTime, JPH_ObjectLayer layer, nint physicsSytem, nint bodyFilter, nint shapeFilter);
+    public static partial void JPH_CharacterVirtual_Update(nint handle, float deltaTime, JPH_ObjectLayer layer, nint physicsSytem, nint bodyFilter, nint shapeFilter, nint tempAllocator);
 
     [LibraryImport(LibName)]
-    public static partial void JPH_CharacterVirtual_ExtendedUpdate(nint handle, float deltaTime, ExtendedUpdateSettings* settings, JPH_ObjectLayer layer, nint physicsSytem, nint bodyFilter, nint shapeFilter);
+    public static partial void JPH_CharacterVirtual_ExtendedUpdate(nint handle, float deltaTime, ExtendedUpdateSettings* settings, JPH_ObjectLayer layer, nint physicsSytem, nint bodyFilter, nint shapeFilter, nint tempAllocator);
 
     [LibraryImport(LibName)]
-    public static partial void JPH_CharacterVirtual_RefreshContacts(nint handle, JPH_ObjectLayer layer, nint physicsSytem, nint bodyFilter, nint shapeFilter);
+    public static partial void JPH_CharacterVirtual_RefreshContacts(nint handle, JPH_ObjectLayer layer, nint physicsSytem, nint bodyFilter, nint shapeFilter, nint tempAllocator);
 
     [LibraryImport(LibName)]
     public static partial void JPH_CharacterVirtual_CancelVelocityTowardsSteepSlopes(nint handle, in Vector3 desiredVelocity, out Vector3 velocity);
@@ -3177,11 +3194,11 @@ internal static unsafe partial class JoltApi
     [return: MarshalAs(UnmanagedType.U1)]
     public static partial bool JPH_CharacterVirtual_WalkStairs(nint character, float deltaTime,
         in Vector3 stepUp, in Vector3 stepForward, in Vector3 stepForwardTest, in Vector3 stepDownExtra,
-        in ObjectLayer layer, nint system, nint bodyFilter, nint shapeFilter);
+        in ObjectLayer layer, nint system, nint bodyFilter, nint shapeFilter, nint tempAllocator);
 
     [LibraryImport(LibName)]
     [return: MarshalAs(UnmanagedType.U1)]
-    public static partial bool JPH_CharacterVirtual_StickToFloor(nint character, in Vector3 stepDown, in ObjectLayer layer, nint system, nint bodyFilter, nint shapeFilter);
+    public static partial bool JPH_CharacterVirtual_StickToFloor(nint character, in Vector3 stepDown, in ObjectLayer layer, nint system, nint bodyFilter, nint shapeFilter, nint tempAllocator);
 
     [LibraryImport(LibName)]
     public static partial void JPH_CharacterVirtual_UpdateGroundVelocity(nint character);
@@ -3193,7 +3210,8 @@ internal static unsafe partial class JoltApi
         nint shape, float maxPenetrationDepth,
         JPH_ObjectLayer layer,
         nint system, nint bodyFilter,
-        nint shapeFilter);
+        nint shapeFilter,
+        nint tempAllocator);
 
     [LibraryImport(LibName)]
     public static partial void JPH_CharacterVirtual_SetInnerBodyShape(nint character, nint shape);

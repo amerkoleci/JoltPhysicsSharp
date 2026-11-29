@@ -37,7 +37,6 @@ public abstract class NativeReferencableObject : IDisposableObject
             return;
 
         _ = Release();
-        Handle = 0;
         GC.SuppressFinalize(this);
     }
 

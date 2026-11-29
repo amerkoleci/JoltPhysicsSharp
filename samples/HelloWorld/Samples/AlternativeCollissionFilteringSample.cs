@@ -72,7 +72,12 @@ public class AlternativeCollissionFilteringSample : Sample
         }
     }
 
-    protected override void SetupCollisionFiltering()
+    protected override ObjectLayerPairFilter CreateObjectLayerPairFilter()
+    {
+        return new ObjectLayerPairFilterMask();
+    }
+
+    protected override BroadPhaseLayerInterface CreateBroadPhaseLayerInterface()
     {
         // Layer that objects can be in, determines which other objects it can collide with
         // Typically you at least want to have 1 layer for moving bodies and 1 layer for static bodies, but you can have more
@@ -83,10 +88,12 @@ public class AlternativeCollissionFilteringSample : Sample
         BroadPhaseLayerInterfaceMask broadPhaseLayerInterface = new(NUM_BROAD_PHASE_LAYERS);
         broadPhaseLayerInterface.ConfigureLayer(BroadPhaseLayers.NonMoving, GROUP_STATIC, 0); // Anything that has the static bit set goes into the static broadphase layer
         broadPhaseLayerInterface.ConfigureLayer(BroadPhaseLayers.Moving, GROUP_FLOOR1 | GROUP_FLOOR2 | GROUP_FLOOR3, 0); // Anything that has one of the floor bits set goes into the dynamic broadphase layer
+        return broadPhaseLayerInterface;
+    }
 
-        _settings.ObjectLayerPairFilter = new ObjectLayerPairFilterMask();
-        _settings.BroadPhaseLayerInterface = broadPhaseLayerInterface;
-        _settings.ObjectVsBroadPhaseLayerFilter = new ObjectVsBroadPhaseLayerFilterMask(broadPhaseLayerInterface);
+    protected override ObjectVsBroadPhaseLayerFilter CreateObjectVsBroadPhaseLayerFilter(BroadPhaseLayerInterface broadPhaseLayerInterface, ObjectLayerPairFilter objectLayerPairFilter)
+    {
+        return new ObjectVsBroadPhaseLayerFilterMask(broadPhaseLayerInterface);
     }
 
     private static ObjectLayer GetObjectLayer(uint group, uint mask)
@@ -118,7 +125,7 @@ public class AlternativeCollissionFilteringSample : Sample
             const int collisionSteps = 1;
 
             // Step the world
-            PhysicsUpdateError error = System.Update(deltaTime, collisionSteps, JobSystem);
+            PhysicsUpdateError error = System.Update(deltaTime, collisionSteps, TempAllocator, JobSystem);
             Debug.Assert(error == PhysicsUpdateError.None);
         }
     }

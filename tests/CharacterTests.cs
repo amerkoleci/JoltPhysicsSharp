@@ -51,7 +51,8 @@ public class CharacterTests : BaseTest
             solveNormal = contactNormal;
         };
 
-        StepOnFloor(character, system);
+        using TempAllocator tempAllocator = TempAllocator.CreateDefault();
+        StepOnFloor(character, system, tempAllocator);
 
         Assert.That(character.GroundState, Is.EqualTo(GroundState.OnGround));
         Assert.That(character.GroundPosition.Y, Is.EqualTo(0.0f).Within(1e-3f));
@@ -133,12 +134,12 @@ public class CharacterTests : BaseTest
         return character;
     }
 
-    private static void StepOnFloor(CharacterVirtual character, PhysicsSystem system)
+    private static void StepOnFloor(CharacterVirtual character, PhysicsSystem system, TempAllocator tempAllocator)
     {
         for (int i = 0; i < 30; i++)
         {
             character.LinearVelocity = new Vector3(0.5f, -5.0f, 0.0f);
-            character.Update(1.0f / 60.0f, s_layer, system);
+            character.Update(1.0f / 60.0f, s_layer, system, tempAllocator);
         }
     }
 }

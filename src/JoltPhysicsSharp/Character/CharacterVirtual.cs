@@ -391,18 +391,27 @@ public sealed partial class CharacterVirtual : CharacterBase
         get => JPH_CharacterVirtual_GetInnerBodyID(Handle);
     }
 
-    public void Update(float deltaTime, in ObjectLayer layer, PhysicsSystem physicsSystem,
+    public void Update(float deltaTime,
+        in ObjectLayer layer,
+        PhysicsSystem physicsSystem,
+        TempAllocator tempAllocator,
         BodyFilter? bodyFilter = default, ShapeFilter? shapeFilter = default)
     {
-        JPH_CharacterVirtual_Update(Handle, deltaTime, layer.Value, physicsSystem.Handle,
+        JPH_CharacterVirtual_Update(Handle,
+            deltaTime,
+            layer.Value,
+            physicsSystem.Handle,
             bodyFilter?.Handle ?? 0,
-            shapeFilter?.Handle ?? 0);
+            shapeFilter?.Handle ?? 0,
+            tempAllocator.Handle
+            );
     }
 
     public unsafe void ExtendedUpdate(float deltaTime,
         ExtendedUpdateSettings settings,
         in ObjectLayer layer,
         PhysicsSystem physicsSystem,
+        TempAllocator tempAllocator,
         BodyFilter? bodyFilter = default,
         ShapeFilter? shapeFilter = default)
     {
@@ -411,11 +420,14 @@ public sealed partial class CharacterVirtual : CharacterBase
             layer.Value,
             physicsSystem.Handle,
             bodyFilter?.Handle ?? 0,
-            shapeFilter?.Handle ?? 0);
+            shapeFilter?.Handle ?? 0,
+            tempAllocator.Handle
+            );
     }
 
     public void RefreshContacts(in ObjectLayer layer,
         PhysicsSystem physicsSystem,
+        TempAllocator tempAllocator,
         BodyFilter? bodyFilter = default,
         ShapeFilter? shapeFilter = default)
     {
@@ -423,7 +435,9 @@ public sealed partial class CharacterVirtual : CharacterBase
             layer.Value,
             physicsSystem.Handle,
             bodyFilter?.Handle ?? 0,
-            shapeFilter?.Handle ?? 0);
+            shapeFilter?.Handle ?? 0,
+            tempAllocator.Handle
+            );
     }
 
     public Vector3 CancelVelocityTowardsSteepSlopes(in Vector3 desiredVelocity)
@@ -459,6 +473,7 @@ public sealed partial class CharacterVirtual : CharacterBase
         in Vector3 stepDownExtra,
         in ObjectLayer layer,
         PhysicsSystem system,
+        TempAllocator tempAllocator,
         BodyFilter? bodyFilter = default,
         ShapeFilter? shapeFilter = default)
     {
@@ -466,7 +481,8 @@ public sealed partial class CharacterVirtual : CharacterBase
             in stepUp, in stepForward, in stepForwardTest, in stepDownExtra,
             in layer, system.Handle,
             bodyFilter?.Handle ?? 0,
-            shapeFilter?.Handle ?? 0
+            shapeFilter?.Handle ?? 0,
+            tempAllocator.Handle
             );
     }
 
@@ -474,6 +490,7 @@ public sealed partial class CharacterVirtual : CharacterBase
         in Vector3 stepDown,
         in ObjectLayer layer,
         PhysicsSystem system,
+        TempAllocator tempAllocator,
         BodyFilter? bodyFilter = default,
         ShapeFilter? shapeFilter = default)
     {
@@ -482,7 +499,8 @@ public sealed partial class CharacterVirtual : CharacterBase
             in layer,
             system.Handle,
             bodyFilter?.Handle ?? 0,
-            shapeFilter?.Handle ?? 0
+            shapeFilter?.Handle ?? 0,
+            tempAllocator.Handle
             );
     }
 
@@ -496,6 +514,7 @@ public sealed partial class CharacterVirtual : CharacterBase
         float maxPenetrationDepth,
         in ObjectLayer layer,
         PhysicsSystem system,
+        TempAllocator tempAllocator,
         BodyFilter? bodyFilter = default,
         ShapeFilter? shapeFilter = default)
     {
@@ -505,7 +524,8 @@ public sealed partial class CharacterVirtual : CharacterBase
             layer.Value,
             system.Handle,
             bodyFilter?.Handle ?? 0,
-            shapeFilter?.Handle ?? 0
+            shapeFilter?.Handle ?? 0,
+            tempAllocator.Handle
             );
     }
 

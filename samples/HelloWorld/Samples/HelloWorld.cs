@@ -24,7 +24,7 @@ public class HelloWorld : Sample
         _floor = CreateFloor(100, Layers.NonMoving);
         _sphere = CreateSphere(0.5f, new Vector3(0.0f, 2.0f, 0.0f), Quaternion.Identity, MotionType.Dynamic, Layers.Moving);
 
-        BodyInterface.SetPosition(_sphere.ID, new Vector3(100.0f, 2.0f, 0.0f), Activation.Activate);
+        //BodyInterface.SetPosition(_sphere.ID, new Vector3(100.0f, 2.0f, 0.0f), Activation.Activate);
         BodyInterface.SetLinearVelocity(_sphere.ID, new Vector3(0.0f, -5.0f, 0.0f));
     }
 
@@ -57,7 +57,7 @@ public class HelloWorld : Sample
             const int collisionSteps = 1;
 
             // Step the world
-            PhysicsUpdateError error = System.Update(deltaTime, collisionSteps, JobSystem);
+            PhysicsUpdateError error = System.Update(deltaTime, collisionSteps, TempAllocator, JobSystem);
             Debug.Assert(error == PhysicsUpdateError.None);
 
             GC.Collect();

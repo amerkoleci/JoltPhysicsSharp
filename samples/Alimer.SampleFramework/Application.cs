@@ -29,7 +29,6 @@ public abstract class Application : DisposableObject
     }
 
     protected const int TargetFPS = 60;
-    protected PhysicsSystemSettings _settings;
     protected readonly List<BodyID> _bodies = [];
     protected readonly HashSet<BodyID> _ignoreDrawBodies = [];
 
@@ -58,17 +57,24 @@ public abstract class Application : DisposableObject
             return;
         }
 
-        _settings = new PhysicsSystemSettings()
+        TempAllocator = TempAllocator.CreateDefault();
+        JobSystem = new JobSystemThreadPool();
+        using ObjectLayerPairFilter objectLayerPairFilter = CreateObjectLayerPairFilter();
+        using BroadPhaseLayerInterface broadPhaseLayerInterface = CreateBroadPhaseLayerInterface();
+        using ObjectVsBroadPhaseLayerFilter objectVsBroadPhaseLayerFilter = CreateObjectVsBroadPhaseLayerFilter(broadPhaseLayerInterface, objectLayerPairFilter);
+
+        PhysicsSystemSettings settings = new()
         {
             MaxBodies = MaxBodies,
             MaxBodyPairs = MaxBodyPairs,
             MaxContactConstraints = MaxContactConstraints,
             NumBodyMutexes = NumBodyMutexes,
+            ObjectLayerPairFilter = objectLayerPairFilter,
+            BroadPhaseLayerInterface = broadPhaseLayerInterface,
+            ObjectVsBroadPhaseLayerFilter = objectVsBroadPhaseLayerFilter
         };
 
-        JobSystem = new JobSystemThreadPool();
-        SetupCollisionFiltering();
-        PhysicsSystem = new(_settings);
+        PhysicsSystem = new(settings);
 
         TestPhysicsStepListener testListener = new();
         PhysicsSystem.AddStepListener(testListener);
@@ -122,7 +128,33 @@ public abstract class Application : DisposableObject
         }
     }
 
+    public TempAllocator TempAllocator { get; set; }
     public JobSystem JobSystem { get; set; }
+
+    protected virtual ObjectLayerPairFilter CreateObjectLayerPairFilter()
+    {
+        // We use only 2 layers: one for non-moving objects and one for moving objects
+        ObjectLayerPairFilterTable objectLayerPairFilter = new(2);
+        objectLayerPairFilter.EnableCollision(Layers.NonMoving, Layers.Moving);
+        objectLayerPairFilter.EnableCollision(Layers.Moving, Layers.Moving);
+
+        return objectLayerPairFilter;
+    }
+
+    protected virtual BroadPhaseLayerInterface CreateBroadPhaseLayerInterface()
+    {
+        // We use a 1-to-1 mapping between object layers and broadphase layers
+        BroadPhaseLayerInterfaceTable broadPhaseLayerInterface = new(2, 2);
+        broadPhaseLayerInterface.MapObjectToBroadPhaseLayer(Layers.NonMoving, BroadPhaseLayers.NonMoving);
+        broadPhaseLayerInterface.MapObjectToBroadPhaseLayer(Layers.Moving, BroadPhaseLayers.Moving);
+        return broadPhaseLayerInterface;
+    }
+
+    protected virtual ObjectVsBroadPhaseLayerFilter CreateObjectVsBroadPhaseLayerFilter(BroadPhaseLayerInterface broadPhaseLayerInterface, ObjectLayerPairFilter objectLayerPairFilter)
+    {
+        return new ObjectVsBroadPhaseLayerFilterTable(broadPhaseLayerInterface, 2, objectLayerPairFilter, 2);
+    }
+
     public PhysicsSystem PhysicsSystem { get; private set; }
     public BodyInterface BodyInterface => PhysicsSystem.BodyInterface;
     public BodyLockInterface BodyLockInterface => PhysicsSystem.BodyLockInterface;
@@ -142,8 +174,9 @@ public abstract class Application : DisposableObject
             }
             _bodies.Clear();
 
-            JobSystem.Dispose();
             PhysicsSystem.Dispose();
+            JobSystem.Dispose();
+            TempAllocator.Dispose();
 
             Foundation.Shutdown();
         }
@@ -164,7 +197,7 @@ public abstract class Application : DisposableObject
         while (!WindowShouldClose())
         {
             // Step the world
-            PhysicsUpdateError error = PhysicsSystem.Update(deltaTime, collisionSteps, JobSystem);
+            PhysicsUpdateError error = PhysicsSystem.Update(deltaTime, collisionSteps, TempAllocator, JobSystem);
             Debug.Assert(error == PhysicsUpdateError.None);
 
             BeginDrawing();
@@ -205,24 +238,6 @@ public abstract class Application : DisposableObject
     #endregion
 
     #region Physics
-    protected virtual void SetupCollisionFiltering()
-    {
-        // We use only 2 layers: one for non-moving objects and one for moving objects
-        ObjectLayerPairFilterTable objectLayerPairFilter = new(2);
-        objectLayerPairFilter.EnableCollision(Layers.NonMoving, Layers.Moving);
-        objectLayerPairFilter.EnableCollision(Layers.Moving, Layers.Moving);
-
-        // We use a 1-to-1 mapping between object layers and broadphase layers
-        BroadPhaseLayerInterfaceTable broadPhaseLayerInterface = new(2, 2);
-        broadPhaseLayerInterface.MapObjectToBroadPhaseLayer(Layers.NonMoving, BroadPhaseLayers.NonMoving);
-        broadPhaseLayerInterface.MapObjectToBroadPhaseLayer(Layers.Moving, BroadPhaseLayers.Moving);
-
-        ObjectVsBroadPhaseLayerFilterTable objectVsBroadPhaseLayerFilter = new(broadPhaseLayerInterface, 2, objectLayerPairFilter, 2);
-
-        _settings.ObjectLayerPairFilter = objectLayerPairFilter;
-        _settings.BroadPhaseLayerInterface = broadPhaseLayerInterface;
-        _settings.ObjectVsBroadPhaseLayerFilter = objectVsBroadPhaseLayerFilter;
-    }
 
     protected BodyID CreateFloor(float size, ObjectLayer layer)
     {

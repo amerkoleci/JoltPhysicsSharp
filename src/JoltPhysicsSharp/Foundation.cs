@@ -8,6 +8,9 @@ namespace JoltPhysicsSharp;
 
 public static class Foundation
 {
+    private static bool s_initialized;
+    private static Lock s_lock = new();
+
     /// <summary>
     /// If objects are closer than this distance, they are considered to be colliding (used for GJK) (unit: meter)
     /// </summary>
@@ -40,11 +43,44 @@ public static class Foundation
 
     public static bool Init(bool doublePrecision = false)
     {
-        JoltApi.DoublePrecision = doublePrecision;
-        return JPH_Init();
+        lock (s_lock)
+        {
+            if (s_initialized)
+                return true;
+
+            JoltApi.DoublePrecision = doublePrecision;
+
+            // Register allocation hook. In this example we'll just let Jolt use malloc / free but you can override these if you want (see Memory.h).
+            // This needs to be done before any other Jolt function is called.
+            JPH_RegisterDefaultAllocator();
+
+            // Create a factory
+            JPH_CreateFactory();
+
+            // Register all Jolt physics types
+            JPH_RegisterTypes();
+
+            s_initialized = true;
+            return true;
+        }
     }
 
-    public static void Shutdown() => JPH_Shutdown();
+    public static void Shutdown()
+    {
+        lock (s_lock)
+        {
+            if (!s_initialized)
+                return;
+
+            // Unregisters all types with the factory and cleans up the default material
+            JPH_UnregisterTypes();
+
+            // Destroy the factory
+            JPH_DestroyFactory();
+
+            s_initialized = false;
+        }
+    }
 
     private static TraceDelegate? s_traceCallback;
     private static AssertFailedDelegate? s_assertCallback;
