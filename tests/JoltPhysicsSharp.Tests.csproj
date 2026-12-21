@@ -5,6 +5,11 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
 
+  <!-- dotnet test -p:JoltDoublePrecision=true runs the tests against the double precision native library -->
+  <PropertyGroup Condition="'$(JoltDoublePrecision)' == 'true'">
+    <DefineConstants>$(DefineConstants);JOLT_DOUBLE_PRECISION</DefineConstants>
+  </PropertyGroup>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" PrivateAssets="all" />
     <PackageReference Include="NUnit" PrivateAssets="all" />

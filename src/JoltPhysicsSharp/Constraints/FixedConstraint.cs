@@ -11,6 +11,15 @@ public unsafe class FixedConstraintSettings : TwoBodyConstraintSettings
 {
     public FixedConstraintSettings()
     {
+        if (DoublePrecision)
+        {
+            JPH_FixedConstraintSettingsDouble nativeDouble;
+            JPH_FixedConstraintSettings_Init(&nativeDouble);
+
+            FromNative(nativeDouble);
+            return;
+        }
+
         JPH_FixedConstraintSettings native;
         JPH_FixedConstraintSettings_Init(&native);
 
@@ -22,17 +31,40 @@ public unsafe class FixedConstraintSettings : TwoBodyConstraintSettings
         FromNative(native);
     }
 
+    internal FixedConstraintSettings(in JPH_FixedConstraintSettingsDouble native)
+    {
+        FromNative(native);
+    }
+
     public ConstraintSpace Space { get; set; }
 
     public bool AutoDetectPoint { get; set; }
 
-    public Vector3 Point1 { get; set; }
+    public Vector3 Point1
+    {
+        get => (Vector3)RPoint1;
+        set => RPoint1 = value;
+    }
+
+    /// <summary>
+    /// <see cref="Point1"/> in full precision (used as is when double precision is enabled, see <see cref="Foundation.Init(bool)"/>).
+    /// </summary>
+    public RVector3 RPoint1 { get; set; }
 
     public Vector3 AxisX1 { get; set; }
 
     public Vector3 AxisY1 { get; set; }
 
-    public Vector3 Point2 { get; set; }
+    public Vector3 Point2
+    {
+        get => (Vector3)RPoint2;
+        set => RPoint2 = value;
+    }
+
+    /// <summary>
+    /// <see cref="Point2"/> in full precision (used as is when double precision is enabled, see <see cref="Foundation.Init(bool)"/>).
+    /// </summary>
+    public RVector3 RPoint2 { get; set; }
 
     public Vector3 AxisX2 { get; set; }
 
@@ -45,6 +77,14 @@ public unsafe class FixedConstraintSettings : TwoBodyConstraintSettings
 
     internal nint CreateConstraintNative(in Body body1, in Body body2)
     {
+        if (DoublePrecision)
+        {
+            JPH_FixedConstraintSettingsDouble nativeSettingsDouble;
+            ToNative(&nativeSettingsDouble);
+
+            return JPH_FixedConstraint_Create(&nativeSettingsDouble, body1.Handle, body2.Handle);
+        }
+
         JPH_FixedConstraintSettings nativeSettings;
         ToNative(&nativeSettings);
 
@@ -65,6 +105,20 @@ public unsafe class FixedConstraintSettings : TwoBodyConstraintSettings
         AxisY2 = native.axisY2;
     }
 
+    private void FromNative(in JPH_FixedConstraintSettingsDouble native)
+    {
+        FromNative(native.baseSettings);
+
+        Space = native.space;
+        AutoDetectPoint = native.autoDetectPoint;
+        RPoint1 = native.point1;
+        AxisX1 = native.axisX1;
+        AxisY1 = native.axisY1;
+        RPoint2 = native.point2;
+        AxisX2 = native.axisX2;
+        AxisY2 = native.axisY2;
+    }
+
     internal void ToNative(JPH_FixedConstraintSettings* native)
     {
         ToNative(ref native->baseSettings);
@@ -75,6 +129,20 @@ public unsafe class FixedConstraintSettings : TwoBodyConstraintSettings
         native->axisX1 = AxisX1;
         native->axisY1 = AxisY1;
         native->point2 = Point2;
+        native->axisX2 = AxisX2;
+        native->axisY2 = AxisY2;
+    }
+
+    internal void ToNative(JPH_FixedConstraintSettingsDouble* native)
+    {
+        ToNative(ref native->baseSettings);
+
+        native->space = Space;
+        native->autoDetectPoint = AutoDetectPoint;
+        native->point1 = RPoint1;
+        native->axisX1 = AxisX1;
+        native->axisY1 = AxisY1;
+        native->point2 = RPoint2;
         native->axisX2 = AxisX2;
         native->axisY2 = AxisY2;
     }
@@ -96,6 +164,12 @@ public unsafe class FixedConstraint : TwoBodyConstraint
     {
         get
         {
+            if (DoublePrecision)
+            {
+                JPH_FixedConstraint_GetSettings(Handle, out JPH_FixedConstraintSettingsDouble nativeDouble);
+                return new(nativeDouble);
+            }
+
             JPH_FixedConstraint_GetSettings(Handle, out JPH_FixedConstraintSettings native);
             return new(native);
         }

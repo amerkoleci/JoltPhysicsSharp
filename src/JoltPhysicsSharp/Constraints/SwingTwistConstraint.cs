@@ -10,6 +10,15 @@ public unsafe class SwingTwistConstraintSettings : TwoBodyConstraintSettings
 {
     public SwingTwistConstraintSettings()
     {
+        if (DoublePrecision)
+        {
+            JPH_SwingTwistConstraintSettingsDouble nativeDouble;
+            JPH_SwingTwistConstraintSettings_Init(&nativeDouble);
+
+            FromNative(nativeDouble);
+            return;
+        }
+
         JPH_SwingTwistConstraintSettings native;
         JPH_SwingTwistConstraintSettings_Init(&native);
 
@@ -21,11 +30,34 @@ public unsafe class SwingTwistConstraintSettings : TwoBodyConstraintSettings
         FromNative(native);
     }
 
+    internal SwingTwistConstraintSettings(in JPH_SwingTwistConstraintSettingsDouble native)
+    {
+        FromNative(native);
+    }
+
     public ConstraintSpace Space { get; set; }
-    public Vector3 Position1 { get; set; }
+    public Vector3 Position1
+    {
+        get => (Vector3)RPosition1;
+        set => RPosition1 = value;
+    }
+
+    /// <summary>
+    /// <see cref="Position1"/> in full precision (used as is when double precision is enabled, see <see cref="Foundation.Init(bool)"/>).
+    /// </summary>
+    public RVector3 RPosition1 { get; set; }
     public Vector3 TwistAxis1 { get; set; }
     public Vector3 PlaneAxis1 { get; set; }
-    public Vector3 Position2 { get; set; }
+    public Vector3 Position2
+    {
+        get => (Vector3)RPosition2;
+        set => RPosition2 = value;
+    }
+
+    /// <summary>
+    /// <see cref="Position2"/> in full precision (used as is when double precision is enabled, see <see cref="Foundation.Init(bool)"/>).
+    /// </summary>
+    public RVector3 RPosition2 { get; set; }
     public Vector3 TwistAxis2 { get; set; }
     public Vector3 PlaneAxis2 { get; set; }
     public SwingType SwingType { get; set; }
@@ -44,6 +76,14 @@ public unsafe class SwingTwistConstraintSettings : TwoBodyConstraintSettings
 
     internal nint CreateConstraintNative(in Body body1, in Body body2)
     {
+        if (DoublePrecision)
+        {
+            JPH_SwingTwistConstraintSettingsDouble nativeSettingsDouble;
+            ToNative(&nativeSettingsDouble);
+
+            return JPH_SwingTwistConstraint_Create(&nativeSettingsDouble, body1.Handle, body2.Handle);
+        }
+
         JPH_SwingTwistConstraintSettings nativeSettings;
         ToNative(&nativeSettings);
 
@@ -59,6 +99,27 @@ public unsafe class SwingTwistConstraintSettings : TwoBodyConstraintSettings
         TwistAxis1 = native.twistAxis1;
         PlaneAxis1 = native.planeAxis1;
         Position2 = native.position2;
+        TwistAxis2 = native.twistAxis2;
+        PlaneAxis2 = native.planeAxis2;
+        SwingType = native.swingType;
+        NormalHalfConeAngle = native.normalHalfConeAngle;
+        PlaneHalfConeAngle = native.planeHalfConeAngle;
+        TwistMinAngle = native.twistMinAngle;
+        TwistMaxAngle = native.twistMaxAngle;
+        MaxFrictionTorque = native.maxFrictionTorque;
+        SwingMotorSettings = native.swingMotorSettings;
+        TwistMotorSettings = native.twistMotorSettings;
+    }
+
+    private void FromNative(in JPH_SwingTwistConstraintSettingsDouble native)
+    {
+        FromNative(native.baseSettings);
+
+        Space = native.space;
+        RPosition1 = native.position1;
+        TwistAxis1 = native.twistAxis1;
+        PlaneAxis1 = native.planeAxis1;
+        RPosition2 = native.position2;
         TwistAxis2 = native.twistAxis2;
         PlaneAxis2 = native.planeAxis2;
         SwingType = native.swingType;
@@ -91,6 +152,27 @@ public unsafe class SwingTwistConstraintSettings : TwoBodyConstraintSettings
         native->swingMotorSettings = SwingMotorSettings;
         native->twistMotorSettings = TwistMotorSettings;
     }
+
+    internal void ToNative(JPH_SwingTwistConstraintSettingsDouble* native)
+    {
+        ToNative(ref native->baseSettings);
+
+        native->space = Space;
+        native->position1 = RPosition1;
+        native->twistAxis1 = TwistAxis1;
+        native->planeAxis1 = PlaneAxis1;
+        native->position2 = RPosition2;
+        native->twistAxis2 = TwistAxis2;
+        native->planeAxis2 = PlaneAxis2;
+        native->swingType = SwingType;
+        native->normalHalfConeAngle = NormalHalfConeAngle;
+        native->planeHalfConeAngle = PlaneHalfConeAngle;
+        native->twistMinAngle = TwistMinAngle;
+        native->twistMaxAngle = TwistMaxAngle;
+        native->maxFrictionTorque = MaxFrictionTorque;
+        native->swingMotorSettings = SwingMotorSettings;
+        native->twistMotorSettings = TwistMotorSettings;
+    }
 }
 
 public sealed class SwingTwistConstraint : TwoBodyConstraint
@@ -109,6 +191,12 @@ public sealed class SwingTwistConstraint : TwoBodyConstraint
     {
         get
         {
+            if (DoublePrecision)
+            {
+                JPH_SwingTwistConstraint_GetSettings(Handle, out JPH_SwingTwistConstraintSettingsDouble nativeDouble);
+                return new(nativeDouble);
+            }
+
             JPH_SwingTwistConstraint_GetSettings(Handle, out JPH_SwingTwistConstraintSettings native);
             return new(native);
         }

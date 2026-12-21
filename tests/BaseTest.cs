@@ -9,9 +9,16 @@ namespace JoltPhysicsSharp.Tests;
 
 public abstract class BaseTest : IDisposable
 {
+    /// <summary>The precision of this test run: build with -p:JoltDoublePrecision=true to run every test against joltc_double.</summary>
+#if JOLT_DOUBLE_PRECISION
+    protected static readonly bool DoublePrecision = true;
+#else
+    protected static readonly bool DoublePrecision = false;
+#endif
+
     protected BaseTest()
     {
-        if (!Foundation.Init())
+        if (!Foundation.Init(DoublePrecision))
         {
             return;
         }
