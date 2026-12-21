@@ -10,6 +10,15 @@ public unsafe class DistanceConstraintSettings : TwoBodyConstraintSettings
 {
     public DistanceConstraintSettings()
     {
+        if (DoublePrecision)
+        {
+            JPH_DistanceConstraintSettingsDouble nativeDouble;
+            JPH_DistanceConstraintSettings_Init(&nativeDouble);
+
+            FromNative(nativeDouble);
+            return;
+        }
+
         JPH_DistanceConstraintSettings native;
         JPH_DistanceConstraintSettings_Init(&native);
 
@@ -21,11 +30,34 @@ public unsafe class DistanceConstraintSettings : TwoBodyConstraintSettings
         FromNative(native);
     }
 
+    internal DistanceConstraintSettings(in JPH_DistanceConstraintSettingsDouble native)
+    {
+        FromNative(native);
+    }
+
     public ConstraintSpace Space { get; set; }
 
-    public Vector3 Point1 { get; set; }
+    public Vector3 Point1
+    {
+        get => (Vector3)RPoint1;
+        set => RPoint1 = value;
+    }
 
-    public Vector3 Point2 { get; set; }
+    /// <summary>
+    /// <see cref="Point1"/> in full precision (used as is when double precision is enabled, see <see cref="Foundation.Init(bool)"/>).
+    /// </summary>
+    public RVector3 RPoint1 { get; set; }
+
+    public Vector3 Point2
+    {
+        get => (Vector3)RPoint2;
+        set => RPoint2 = value;
+    }
+
+    /// <summary>
+    /// <see cref="Point2"/> in full precision (used as is when double precision is enabled, see <see cref="Foundation.Init(bool)"/>).
+    /// </summary>
+    public RVector3 RPoint2 { get; set; }
 
     public float MinDistance { get; set; }
     public float MaxDistance { get; set; }
@@ -39,6 +71,14 @@ public unsafe class DistanceConstraintSettings : TwoBodyConstraintSettings
 
     internal nint CreateConstraintNative(in Body body1, in Body body2)
     {
+        if (DoublePrecision)
+        {
+            JPH_DistanceConstraintSettingsDouble nativeSettingsDouble;
+            ToNative(&nativeSettingsDouble);
+
+            return JPH_DistanceConstraint_Create(&nativeSettingsDouble, body1.Handle, body2.Handle);
+        }
+
         JPH_DistanceConstraintSettings nativeSettings;
         ToNative(&nativeSettings);
 
@@ -57,6 +97,18 @@ public unsafe class DistanceConstraintSettings : TwoBodyConstraintSettings
         LimitsSpringSettings = native.limitsSpringSettings;
     }
 
+    private void FromNative(in JPH_DistanceConstraintSettingsDouble native)
+    {
+        FromNative(native.baseSettings);
+
+        Space = native.space;
+        RPoint1 = native.point1;
+        RPoint2 = native.point2;
+        MinDistance = native.minDistance;
+        MaxDistance = native.maxDistance;
+        LimitsSpringSettings = native.limitsSpringSettings;
+    }
+
     internal void ToNative(JPH_DistanceConstraintSettings* native)
     {
         ToNative(ref native->baseSettings);
@@ -64,6 +116,18 @@ public unsafe class DistanceConstraintSettings : TwoBodyConstraintSettings
         native->space = Space;
         native->point1 = Point1;
         native->point2 = Point2;
+        native->minDistance = MinDistance;
+        native->maxDistance = MaxDistance;
+        native->limitsSpringSettings = LimitsSpringSettings;
+    }
+
+    internal void ToNative(JPH_DistanceConstraintSettingsDouble* native)
+    {
+        ToNative(ref native->baseSettings);
+
+        native->space = Space;
+        native->point1 = RPoint1;
+        native->point2 = RPoint2;
         native->minDistance = MinDistance;
         native->maxDistance = MaxDistance;
         native->limitsSpringSettings = LimitsSpringSettings;
@@ -86,6 +150,12 @@ public unsafe class DistanceConstraint : TwoBodyConstraint
     {
         get
         {
+            if (DoublePrecision)
+            {
+                JPH_DistanceConstraint_GetSettings(Handle, out JPH_DistanceConstraintSettingsDouble nativeDouble);
+                return new(nativeDouble);
+            }
+
             JPH_DistanceConstraint_GetSettings(Handle, out JPH_DistanceConstraintSettings native);
             return new(native);
         }

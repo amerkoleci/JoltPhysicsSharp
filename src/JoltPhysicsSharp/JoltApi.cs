@@ -39,7 +39,28 @@ internal static unsafe partial class JoltApi
     private const string LibName = "joltc";
     private const string LibDoubleName = "joltc_double";
 
-    public static bool DoublePrecision { get; set; }
+    private static bool s_doublePrecision;
+    private static bool? s_loadedDoublePrecision;
+
+    /// <summary>
+    /// Whether the double precision native library (joltc_double) is used. The native library is loaded once, by the first call
+    /// into it, with the precision chosen at that moment: choosing the other precision afterwards would mix the two layouts.
+    /// </summary>
+    public static bool DoublePrecision
+    {
+        get => s_doublePrecision;
+        set
+        {
+            if (s_loadedDoublePrecision is bool loaded && loaded != value)
+            {
+                throw new InvalidOperationException(loaded
+                    ? "The double precision native library is already loaded: single precision cannot be selected in this process."
+                    : "The single precision native library is already loaded (a native call was made before Foundation.Init(doublePrecision: true)): call Foundation.Init(true) before any other Jolt call.");
+            }
+
+            s_doublePrecision = value;
+        }
+    }
 
     static JoltApi()
     {
@@ -47,6 +68,17 @@ internal static unsafe partial class JoltApi
     }
 
     private static nint OnDllImport(string libraryName, Assembly assembly, DllImportSearchPath? searchPath)
+    {
+        nint nativeLibrary = LoadNativeLibrary(libraryName, assembly, searchPath);
+        if (nativeLibrary != nint.Zero)
+        {
+            s_loadedDoublePrecision = s_doublePrecision;
+        }
+
+        return nativeLibrary;
+    }
+
+    private static nint LoadNativeLibrary(string libraryName, Assembly assembly, DllImportSearchPath? searchPath)
     {
         if (libraryName != LibName)
         {
@@ -1266,6 +1298,20 @@ internal static unsafe partial class JoltApi
         public Vector3 axisY2;
     }
 
+    public struct JPH_FixedConstraintSettingsDouble
+    {
+        public JPH_ConstraintSettings baseSettings;    /* Inherics JPH_ConstraintSettings */
+
+        public ConstraintSpace space;
+        public Bool8 autoDetectPoint;
+        public RVector3 point1; /* JPH_RVec3 */
+        public Vector3 axisX1;
+        public Vector3 axisY1;
+        public RVector3 point2; /* JPH_RVec3 */
+        public Vector3 axisX2;
+        public Vector3 axisY2;
+    }
+
     public struct JPH_DistanceConstraintSettings
     {
         public JPH_ConstraintSettings baseSettings;    /* Inherics JPH_ConstraintSettings */
@@ -1273,6 +1319,18 @@ internal static unsafe partial class JoltApi
         public ConstraintSpace space;
         public Vector3 point1;                /* JPH_RVec3 */
         public Vector3 point2;                /* JPH_RVec3 */
+        public float minDistance;
+        public float maxDistance;
+        public SpringSettings limitsSpringSettings;
+    }
+
+    public struct JPH_DistanceConstraintSettingsDouble
+    {
+        public JPH_ConstraintSettings baseSettings;    /* Inherics JPH_ConstraintSettings */
+
+        public ConstraintSpace space;
+        public RVector3 point1;                /* JPH_RVec3 */
+        public RVector3 point2;                /* JPH_RVec3 */
         public float minDistance;
         public float maxDistance;
         public SpringSettings limitsSpringSettings;
@@ -1287,6 +1345,15 @@ internal static unsafe partial class JoltApi
         public Vector3 point2;                /* JPH_RVec3 */
     }
 
+    public struct JPH_PointConstraintSettingsDouble
+    {
+        public JPH_ConstraintSettings baseSettings;    /* Inherics JPH_ConstraintSettings */
+
+        public ConstraintSpace space;
+        public RVector3 point1;                /* JPH_RVec3 */
+        public RVector3 point2;                /* JPH_RVec3 */
+    }
+
     public struct JPH_HingeConstraintSettings
     {
         public JPH_ConstraintSettings baseSettings;    /* Inherics JPH_ConstraintSettings */
@@ -1296,6 +1363,24 @@ internal static unsafe partial class JoltApi
         public Vector3 hingeAxis1;
         public Vector3 normalAxis1;
         public Vector3 point2;                /* JPH_RVec3 */
+        public Vector3 hingeAxis2;
+        public Vector3 normalAxis2;
+        public float limitsMin;
+        public float limitsMax;
+        public SpringSettings limitsSpringSettings;
+        public float maxFrictionTorque;
+        public MotorSettings motorSettings;
+    }
+
+    public struct JPH_HingeConstraintSettingsDouble
+    {
+        public JPH_ConstraintSettings baseSettings;    /* Inherics JPH_ConstraintSettings */
+
+        public ConstraintSpace space;
+        public RVector3 point1;                /* JPH_RVec3 */
+        public Vector3 hingeAxis1;
+        public Vector3 normalAxis1;
+        public RVector3 point2;                /* JPH_RVec3 */
         public Vector3 hingeAxis2;
         public Vector3 normalAxis2;
         public float limitsMin;
@@ -1324,6 +1409,25 @@ internal static unsafe partial class JoltApi
         public MotorSettings motorSettings;
     }
 
+    public struct JPH_SliderConstraintSettingsDouble
+    {
+        public JPH_ConstraintSettings baseSettings;    /* Inherics JPH_ConstraintSettings */
+
+        public ConstraintSpace space;
+        public Bool8 autoDetectPoint;
+        public RVector3 point1;                /* JPH_RVec3 */
+        public Vector3 sliderAxis1;
+        public Vector3 normalAxis1;
+        public RVector3 point2;                /* JPH_RVec3 */
+        public Vector3 sliderAxis2;
+        public Vector3 normalAxis2;
+        public float limitsMin;
+        public float limitsMax;
+        public SpringSettings limitsSpringSettings;
+        public float maxFrictionForce;
+        public MotorSettings motorSettings;
+    }
+
     public struct JPH_ConeConstraintSettings
     {
         public JPH_ConstraintSettings baseSettings;    /* Inherics JPH_ConstraintSettings */
@@ -1332,6 +1436,18 @@ internal static unsafe partial class JoltApi
         public Vector3 point1;                /* JPH_RVec3 */
         public Vector3 twistAxis1;
         public Vector3 point2;                /* JPH_RVec3 */
+        public Vector3 twistAxis2;
+        public float halfConeAngle;
+    }
+
+    public struct JPH_ConeConstraintSettingsDouble
+    {
+        public JPH_ConstraintSettings baseSettings;    /* Inherics JPH_ConstraintSettings */
+
+        public ConstraintSpace space;
+        public RVector3 point1;                /* JPH_RVec3 */
+        public Vector3 twistAxis1;
+        public RVector3 point2;                /* JPH_RVec3 */
         public Vector3 twistAxis2;
         public float halfConeAngle;
     }
@@ -1357,6 +1473,27 @@ internal static unsafe partial class JoltApi
         public MotorSettings twistMotorSettings;
     }
 
+    public struct JPH_SwingTwistConstraintSettingsDouble
+    {
+        public JPH_ConstraintSettings baseSettings;    /* Inherics JPH_ConstraintSettings */
+
+        public ConstraintSpace space;
+        public RVector3 position1;             /* JPH_RVec3 */
+        public Vector3 twistAxis1;
+        public Vector3 planeAxis1;
+        public RVector3 position2;             /* JPH_RVec3 */
+        public Vector3 twistAxis2;
+        public Vector3 planeAxis2;
+        public SwingType swingType;
+        public float normalHalfConeAngle;
+        public float planeHalfConeAngle;
+        public float twistMinAngle;
+        public float twistMaxAngle;
+        public float maxFrictionTorque;
+        public MotorSettings swingMotorSettings;
+        public MotorSettings twistMotorSettings;
+    }
+
     public struct JPH_SixDOFConstraintSettings
     {
         public JPH_ConstraintSettings baseSettings;    /* Inherics JPH_ConstraintSettings */
@@ -1366,6 +1503,38 @@ internal static unsafe partial class JoltApi
         public Vector3 axisX1;
         public Vector3 axisY1;
         public Vector3 position2;             /* JPH_RVec3 */
+        public Vector3 axisX2;
+        public Vector3 axisY2;
+        public fixed float maxFriction[(int)SixDOFConstraintAxis.Count];
+        public SwingType swingType;
+        public fixed float limitMin[(int)SixDOFConstraintAxis.Count];
+        public fixed float limitMax[(int)SixDOFConstraintAxis.Count];
+
+        public limitsSpringSettings__FixedBuffer limitsSpringSettings;
+        public motorSettings__FixedBuffer motorSettings;
+
+        [InlineArray((int)SixDOFConstraintAxis.NumTranslation)]
+        public partial struct limitsSpringSettings__FixedBuffer
+        {
+            public SpringSettings e0;
+        }
+
+        [InlineArray((int)SixDOFConstraintAxis.Count)]
+        public partial struct motorSettings__FixedBuffer
+        {
+            public MotorSettings e0;
+        }
+    }
+
+    public struct JPH_SixDOFConstraintSettingsDouble
+    {
+        public JPH_ConstraintSettings baseSettings;    /* Inherics JPH_ConstraintSettings */
+
+        public ConstraintSpace space;
+        public RVector3 position1;             /* JPH_RVec3 */
+        public Vector3 axisX1;
+        public Vector3 axisY1;
+        public RVector3 position2;             /* JPH_RVec3 */
         public Vector3 axisX2;
         public Vector3 axisY2;
         public fixed float maxFriction[(int)SixDOFConstraintAxis.Count];
@@ -1482,6 +1651,15 @@ internal static unsafe partial class JoltApi
     public static partial void JPH_FixedConstraint_GetSettings(nint constraint, out JPH_FixedConstraintSettings settings);
 
     [LibraryImport(LibName)]
+    public static partial void JPH_FixedConstraintSettings_Init(JPH_FixedConstraintSettingsDouble* settings);
+
+    [LibraryImport(LibName)]
+    public static partial nint JPH_FixedConstraint_Create(JPH_FixedConstraintSettingsDouble* settings, nint body1, nint body2);
+
+    [LibraryImport(LibName)]
+    public static partial void JPH_FixedConstraint_GetSettings(nint constraint, out JPH_FixedConstraintSettingsDouble settings);
+
+    [LibraryImport(LibName)]
     public static partial void JPH_FixedConstraint_GetTotalLambdaPosition(nint handle, Vector3* result);
 
     [LibraryImport(LibName)]
@@ -1498,6 +1676,15 @@ internal static unsafe partial class JoltApi
 
     [LibraryImport(LibName)]
     public static partial void JPH_DistanceConstraint_GetSettings(nint constraint, out JPH_DistanceConstraintSettings settings);
+
+    [LibraryImport(LibName)]
+    public static partial void JPH_DistanceConstraintSettings_Init(JPH_DistanceConstraintSettingsDouble* settings);
+
+    [LibraryImport(LibName)]
+    public static partial nint JPH_DistanceConstraint_Create(JPH_DistanceConstraintSettingsDouble* settings, nint body1, nint body2);
+
+    [LibraryImport(LibName)]
+    public static partial void JPH_DistanceConstraint_GetSettings(nint constraint, out JPH_DistanceConstraintSettingsDouble settings);
 
     [LibraryImport(LibName)]
     public static partial nint JPH_DistanceConstraint_SetDistance(nint constraint, float minDistance, float maxDistance);
@@ -1526,6 +1713,15 @@ internal static unsafe partial class JoltApi
     public static partial void JPH_PointConstraint_GetSettings(nint constraint, out JPH_PointConstraintSettings settings);
 
     [LibraryImport(LibName)]
+    public static partial void JPH_PointConstraintSettings_Init(JPH_PointConstraintSettingsDouble* settings);
+
+    [LibraryImport(LibName)]
+    public static partial nint JPH_PointConstraint_Create(JPH_PointConstraintSettingsDouble* settings, nint body1, nint body2);
+
+    [LibraryImport(LibName)]
+    public static partial void JPH_PointConstraint_GetSettings(nint constraint, out JPH_PointConstraintSettingsDouble settings);
+
+    [LibraryImport(LibName)]
     public static partial void JPH_PointConstraint_SetPoint1(nint handle, ConstraintSpace space, Vector3* value); // RVec3
 
     [LibraryImport(LibName)]
@@ -1544,6 +1740,15 @@ internal static unsafe partial class JoltApi
 
     [LibraryImport(LibName)]
     public static partial void JPH_HingeConstraint_GetSettings(nint constraint, out JPH_HingeConstraintSettings settings);
+
+    [LibraryImport(LibName)]
+    public static partial void JPH_HingeConstraintSettings_Init(JPH_HingeConstraintSettingsDouble* settings);
+
+    [LibraryImport(LibName)]
+    public static partial nint JPH_HingeConstraint_Create(JPH_HingeConstraintSettingsDouble* settings, nint body1, nint body2);
+
+    [LibraryImport(LibName)]
+    public static partial void JPH_HingeConstraint_GetSettings(nint constraint, out JPH_HingeConstraintSettingsDouble settings);
 
     [LibraryImport(LibName)]
     public static partial void JPH_HingeConstraint_GetLocalSpacePoint1(nint constraint, out Vector3 result);
@@ -1615,6 +1820,15 @@ internal static unsafe partial class JoltApi
 
     [LibraryImport(LibName)]
     public static partial void JPH_SliderConstraint_GetSettings(nint constraint, out JPH_SliderConstraintSettings settings);
+
+    [LibraryImport(LibName)]
+    public static partial void JPH_SliderConstraintSettings_Init(JPH_SliderConstraintSettingsDouble* settings);
+
+    [LibraryImport(LibName)]
+    public static partial nint JPH_SliderConstraint_Create(JPH_SliderConstraintSettingsDouble* settings, nint body1, nint body2);
+
+    [LibraryImport(LibName)]
+    public static partial void JPH_SliderConstraint_GetSettings(nint constraint, out JPH_SliderConstraintSettingsDouble settings);
     [LibraryImport(LibName)]
     public static partial float JPH_SliderConstraint_GetCurrentPosition(nint constraint);
     [LibraryImport(LibName)]
@@ -1670,6 +1884,15 @@ internal static unsafe partial class JoltApi
     public static partial void JPH_ConeConstraint_GetSettings(nint constraint, out JPH_ConeConstraintSettings settings);
 
     [LibraryImport(LibName)]
+    public static partial void JPH_ConeConstraintSettings_Init(JPH_ConeConstraintSettingsDouble* settings);
+
+    [LibraryImport(LibName)]
+    public static partial nint JPH_ConeConstraint_Create(JPH_ConeConstraintSettingsDouble* settings, nint body1, nint body2);
+
+    [LibraryImport(LibName)]
+    public static partial void JPH_ConeConstraint_GetSettings(nint constraint, out JPH_ConeConstraintSettingsDouble settings);
+
+    [LibraryImport(LibName)]
     public static partial void JPH_ConeConstraint_SetHalfConeAngle(nint constraint, float halfConeAngle);
     [LibraryImport(LibName)]
     public static partial float JPH_ConeConstraint_GetCosHalfConeAngle(nint constraint);
@@ -1688,6 +1911,15 @@ internal static unsafe partial class JoltApi
 
     [LibraryImport(LibName)]
     public static partial void JPH_SwingTwistConstraint_GetSettings(nint constraint, out JPH_SwingTwistConstraintSettings settings);
+
+    [LibraryImport(LibName)]
+    public static partial void JPH_SwingTwistConstraintSettings_Init(JPH_SwingTwistConstraintSettingsDouble* settings);
+
+    [LibraryImport(LibName)]
+    public static partial nint JPH_SwingTwistConstraint_Create(JPH_SwingTwistConstraintSettingsDouble* settings, nint body1, nint body2);
+
+    [LibraryImport(LibName)]
+    public static partial void JPH_SwingTwistConstraint_GetSettings(nint constraint, out JPH_SwingTwistConstraintSettingsDouble settings);
 
     [LibraryImport(LibName)]
     public static partial float JPH_SwingTwistConstraint_GetNormalHalfConeAngle(nint handle);
@@ -1727,6 +1959,15 @@ internal static unsafe partial class JoltApi
 
     [LibraryImport(LibName)]
     public static partial void JPH_SixDOFConstraint_GetSettings(nint constraint, out JPH_SixDOFConstraintSettings settings);
+
+    [LibraryImport(LibName)]
+    public static partial void JPH_SixDOFConstraintSettings_Init(JPH_SixDOFConstraintSettingsDouble* settings);
+
+    [LibraryImport(LibName)]
+    public static partial nint JPH_SixDOFConstraint_Create(JPH_SixDOFConstraintSettingsDouble* settings, nint body1, nint body2);
+
+    [LibraryImport(LibName)]
+    public static partial void JPH_SixDOFConstraint_GetSettings(nint constraint, out JPH_SixDOFConstraintSettingsDouble settings);
 
     [LibraryImport(LibName)]
     public static partial float JPH_SixDOFConstraint_GetLimitsMin(nint handle, uint axis);

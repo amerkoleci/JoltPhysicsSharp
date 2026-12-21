@@ -11,6 +11,15 @@ public sealed unsafe class PointConstraintSettings : TwoBodyConstraintSettings
 {
     public PointConstraintSettings()
     {
+        if (DoublePrecision)
+        {
+            JPH_PointConstraintSettingsDouble nativeDouble;
+            JPH_PointConstraintSettings_Init(&nativeDouble);
+
+            FromNative(nativeDouble);
+            return;
+        }
+
         JPH_PointConstraintSettings native;
         JPH_PointConstraintSettings_Init(&native);
 
@@ -23,9 +32,32 @@ public sealed unsafe class PointConstraintSettings : TwoBodyConstraintSettings
         FromNative(native);
     }
 
+    internal PointConstraintSettings(in JPH_PointConstraintSettingsDouble native)
+    {
+        FromNative(native);
+    }
+
     public ConstraintSpace Space { get; set; }
-    public Vector3 Point1 { get; set; }
-    public Vector3 Point2 { get; set; }
+    public Vector3 Point1
+    {
+        get => (Vector3)RPoint1;
+        set => RPoint1 = value;
+    }
+
+    /// <summary>
+    /// <see cref="Point1"/> in full precision (used as is when double precision is enabled, see <see cref="Foundation.Init(bool)"/>).
+    /// </summary>
+    public RVector3 RPoint1 { get; set; }
+    public Vector3 Point2
+    {
+        get => (Vector3)RPoint2;
+        set => RPoint2 = value;
+    }
+
+    /// <summary>
+    /// <see cref="Point2"/> in full precision (used as is when double precision is enabled, see <see cref="Foundation.Init(bool)"/>).
+    /// </summary>
+    public RVector3 RPoint2 { get; set; }
 
     public override TwoBodyConstraint CreateConstraint(in Body body1, in Body body2)
     {
@@ -34,6 +66,14 @@ public sealed unsafe class PointConstraintSettings : TwoBodyConstraintSettings
 
     internal nint CreateConstraintNative(in Body body1, in Body body2)
     {
+        if (DoublePrecision)
+        {
+            JPH_PointConstraintSettingsDouble nativeSettingsDouble;
+            ToNative(&nativeSettingsDouble);
+
+            return JPH_PointConstraint_Create(&nativeSettingsDouble, body1.Handle, body2.Handle);
+        }
+
         JPH_PointConstraintSettings nativeSettings;
         ToNative(&nativeSettings);
 
@@ -49,6 +89,15 @@ public sealed unsafe class PointConstraintSettings : TwoBodyConstraintSettings
         Point2 = native.point2;
     }
 
+    private void FromNative(in JPH_PointConstraintSettingsDouble native)
+    {
+        FromNative(native.baseSettings);
+
+        Space = native.space;
+        RPoint1 = native.point1;
+        RPoint2 = native.point2;
+    }
+
     internal void ToNative(JPH_PointConstraintSettings* native)
     {
         ToNative(ref native->baseSettings);
@@ -56,6 +105,15 @@ public sealed unsafe class PointConstraintSettings : TwoBodyConstraintSettings
         native->space = Space;
         native->point1 = Point1;
         native->point2 = Point2;
+    }
+
+    internal void ToNative(JPH_PointConstraintSettingsDouble* native)
+    {
+        ToNative(ref native->baseSettings);
+
+        native->space = Space;
+        native->point1 = RPoint1;
+        native->point2 = RPoint2;
     }
 }
 
@@ -75,6 +133,12 @@ public sealed unsafe class PointConstraint : TwoBodyConstraint
     {
         get
         {
+            if (DoublePrecision)
+            {
+                JPH_PointConstraint_GetSettings(Handle, out JPH_PointConstraintSettingsDouble nativeDouble);
+                return new(nativeDouble);
+            }
+
             JPH_PointConstraint_GetSettings(Handle, out JPH_PointConstraintSettings native);
             return new(native);
         }

@@ -10,6 +10,15 @@ public unsafe class HingeConstraintSettings : TwoBodyConstraintSettings
 {
     public HingeConstraintSettings()
     {
+        if (DoublePrecision)
+        {
+            JPH_HingeConstraintSettingsDouble nativeDouble;
+            JPH_HingeConstraintSettings_Init(&nativeDouble);
+
+            FromNative(nativeDouble);
+            return;
+        }
+
         JPH_HingeConstraintSettings native;
         JPH_HingeConstraintSettings_Init(&native);
 
@@ -21,11 +30,34 @@ public unsafe class HingeConstraintSettings : TwoBodyConstraintSettings
         FromNative(native);
     }
 
+    internal HingeConstraintSettings(in JPH_HingeConstraintSettingsDouble native)
+    {
+        FromNative(native);
+    }
+
     public ConstraintSpace Space { get; set; }
 
-    public Vector3 Point1 { get; set; }
+    public Vector3 Point1
+    {
+        get => (Vector3)RPoint1;
+        set => RPoint1 = value;
+    }
 
-    public Vector3 Point2 { get; set; }
+    /// <summary>
+    /// <see cref="Point1"/> in full precision (used as is when double precision is enabled, see <see cref="Foundation.Init(bool)"/>).
+    /// </summary>
+    public RVector3 RPoint1 { get; set; }
+
+    public Vector3 Point2
+    {
+        get => (Vector3)RPoint2;
+        set => RPoint2 = value;
+    }
+
+    /// <summary>
+    /// <see cref="Point2"/> in full precision (used as is when double precision is enabled, see <see cref="Foundation.Init(bool)"/>).
+    /// </summary>
+    public RVector3 RPoint2 { get; set; }
 
     public Vector3 HingeAxis1 { get; set; }
 
@@ -45,6 +77,14 @@ public unsafe class HingeConstraintSettings : TwoBodyConstraintSettings
 
     internal nint CreateConstraintNative(in Body body1, in Body body2)
     {
+        if (DoublePrecision)
+        {
+            JPH_HingeConstraintSettingsDouble nativeSettingsDouble;
+            ToNative(&nativeSettingsDouble);
+
+            return JPH_HingeConstraint_Create(&nativeSettingsDouble, body1.Handle, body2.Handle);
+        }
+
         JPH_HingeConstraintSettings nativeSettings;
         ToNative(&nativeSettings);
 
@@ -60,6 +100,24 @@ public unsafe class HingeConstraintSettings : TwoBodyConstraintSettings
         HingeAxis1 = native.hingeAxis1;
         NormalAxis1 = native.normalAxis1;
         Point2 = native.point2;
+        HingeAxis2 = native.hingeAxis2;
+        NormalAxis2 = native.normalAxis2;
+        LimitsMin = native.limitsMin;
+        LimitsMax = native.limitsMax;
+        LimitsSpringSettings = native.limitsSpringSettings;
+        MaxFrictionTorque = native.maxFrictionTorque;
+        MotorSettings = native.motorSettings;
+    }
+
+    private void FromNative(in JPH_HingeConstraintSettingsDouble native)
+    {
+        FromNative(native.baseSettings);
+
+        Space = native.space;
+        RPoint1 = native.point1;
+        HingeAxis1 = native.hingeAxis1;
+        NormalAxis1 = native.normalAxis1;
+        RPoint2 = native.point2;
         HingeAxis2 = native.hingeAxis2;
         NormalAxis2 = native.normalAxis2;
         LimitsMin = native.limitsMin;
@@ -86,6 +144,24 @@ public unsafe class HingeConstraintSettings : TwoBodyConstraintSettings
         native->maxFrictionTorque = MaxFrictionTorque;
         native->motorSettings = MotorSettings;
     }
+
+    internal void ToNative(JPH_HingeConstraintSettingsDouble* native)
+    {
+        ToNative(ref native->baseSettings);
+
+        native->space = Space;
+        native->point1 = RPoint1;
+        native->hingeAxis1 = HingeAxis1;
+        native->normalAxis1 = NormalAxis1;
+        native->point2 = RPoint2;
+        native->hingeAxis2 = HingeAxis2;
+        native->normalAxis2 = NormalAxis2;
+        native->limitsMin = LimitsMin;
+        native->limitsMax = LimitsMax;
+        native->limitsSpringSettings = LimitsSpringSettings;
+        native->maxFrictionTorque = MaxFrictionTorque;
+        native->motorSettings = MotorSettings;
+    }
 }
 
 public sealed unsafe class HingeConstraint : TwoBodyConstraint
@@ -104,6 +180,12 @@ public sealed unsafe class HingeConstraint : TwoBodyConstraint
     {
         get
         {
+            if (DoublePrecision)
+            {
+                JPH_HingeConstraint_GetSettings(Handle, out JPH_HingeConstraintSettingsDouble nativeDouble);
+                return new(nativeDouble);
+            }
+
             JPH_HingeConstraint_GetSettings(Handle, out JPH_HingeConstraintSettings native);
             return new(native);
         }

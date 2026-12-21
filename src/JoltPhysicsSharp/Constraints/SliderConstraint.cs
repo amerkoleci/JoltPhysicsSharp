@@ -10,6 +10,15 @@ public unsafe class SliderConstraintSettings : TwoBodyConstraintSettings
 {
     public SliderConstraintSettings()
     {
+        if (DoublePrecision)
+        {
+            JPH_SliderConstraintSettingsDouble nativeDouble;
+            JPH_SliderConstraintSettings_Init(&nativeDouble);
+
+            FromNative(nativeDouble);
+            return;
+        }
+
         JPH_SliderConstraintSettings native;
         JPH_SliderConstraintSettings_Init(&native);
 
@@ -21,12 +30,35 @@ public unsafe class SliderConstraintSettings : TwoBodyConstraintSettings
         FromNative(native);
     }
 
+    internal SliderConstraintSettings(in JPH_SliderConstraintSettingsDouble native)
+    {
+        FromNative(native);
+    }
+
     public ConstraintSpace Space { get; set; }
     public bool AutoDetectPoint { get; set; }
-    public Vector3 Point1 { get; set; }
+    public Vector3 Point1
+    {
+        get => (Vector3)RPoint1;
+        set => RPoint1 = value;
+    }
+
+    /// <summary>
+    /// <see cref="Point1"/> in full precision (used as is when double precision is enabled, see <see cref="Foundation.Init(bool)"/>).
+    /// </summary>
+    public RVector3 RPoint1 { get; set; }
     public Vector3 SliderAxis1 { get; set; }
     public Vector3 NormalAxis1 { get; set; }
-    public Vector3 Point2 { get; set; }
+    public Vector3 Point2
+    {
+        get => (Vector3)RPoint2;
+        set => RPoint2 = value;
+    }
+
+    /// <summary>
+    /// <see cref="Point2"/> in full precision (used as is when double precision is enabled, see <see cref="Foundation.Init(bool)"/>).
+    /// </summary>
+    public RVector3 RPoint2 { get; set; }
     public Vector3 SliderAxis2 { get; set; }
     public Vector3 NormalAxis2 { get; set; }
     public float LimitsMin { get; set; }
@@ -48,6 +80,14 @@ public unsafe class SliderConstraintSettings : TwoBodyConstraintSettings
 
     internal nint CreateConstraintNative(in Body body1, in Body body2)
     {
+        if (DoublePrecision)
+        {
+            JPH_SliderConstraintSettingsDouble nativeSettingsDouble;
+            ToNative(&nativeSettingsDouble);
+
+            return JPH_SliderConstraint_Create(&nativeSettingsDouble, body1.Handle, body2.Handle);
+        }
+
         JPH_SliderConstraintSettings nativeSettings;
         ToNative(&nativeSettings);
 
@@ -64,6 +104,25 @@ public unsafe class SliderConstraintSettings : TwoBodyConstraintSettings
         SliderAxis1 = native.sliderAxis1;
         NormalAxis1 = native.normalAxis1;
         Point2 = native.point2;
+        SliderAxis2 = native.sliderAxis2;
+        NormalAxis2 = native.normalAxis2;
+        LimitsMin = native.limitsMin;
+        LimitsMax = native.limitsMax;
+        LimitsSpringSettings = native.limitsSpringSettings;
+        MaxFrictionForce = native.maxFrictionForce;
+        MotorSettings = native.motorSettings;
+    }
+
+    private void FromNative(in JPH_SliderConstraintSettingsDouble native)
+    {
+        FromNative(native.baseSettings);
+
+        Space = native.space;
+        AutoDetectPoint = native.autoDetectPoint;
+        RPoint1 = native.point1;
+        SliderAxis1 = native.sliderAxis1;
+        NormalAxis1 = native.normalAxis1;
+        RPoint2 = native.point2;
         SliderAxis2 = native.sliderAxis2;
         NormalAxis2 = native.normalAxis2;
         LimitsMin = native.limitsMin;
@@ -91,6 +150,25 @@ public unsafe class SliderConstraintSettings : TwoBodyConstraintSettings
         native->maxFrictionForce = MaxFrictionForce;
         native->motorSettings = MotorSettings;
     }
+
+    internal void ToNative(JPH_SliderConstraintSettingsDouble* native)
+    {
+        ToNative(ref native->baseSettings);
+
+        native->space = Space;
+        native->autoDetectPoint = AutoDetectPoint;
+        native->point1 = RPoint1;
+        native->sliderAxis1 = SliderAxis1;
+        native->normalAxis1 = NormalAxis1;
+        native->point2 = RPoint2;
+        native->sliderAxis2 = SliderAxis2;
+        native->normalAxis2 = NormalAxis2;
+        native->limitsMin = LimitsMin;
+        native->limitsMax = LimitsMax;
+        native->limitsSpringSettings = LimitsSpringSettings;
+        native->maxFrictionForce = MaxFrictionForce;
+        native->motorSettings = MotorSettings;
+    }
 }
 
 public sealed unsafe class SliderConstraint : TwoBodyConstraint
@@ -109,6 +187,12 @@ public sealed unsafe class SliderConstraint : TwoBodyConstraint
     {
         get
         {
+            if (DoublePrecision)
+            {
+                JPH_SliderConstraint_GetSettings(Handle, out JPH_SliderConstraintSettingsDouble nativeDouble);
+                return new(nativeDouble);
+            }
+
             JPH_SliderConstraint_GetSettings(Handle, out JPH_SliderConstraintSettings native);
             return new(native);
         }
